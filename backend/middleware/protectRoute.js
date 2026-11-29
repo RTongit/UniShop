@@ -15,7 +15,7 @@ export default async function protectRoute(req,res,next) {
         if(!existingUser) {return res.status(404).json({message : "User Not Found"})};
 
         // if the token version is outdated , then clear cookie and let them login again
-        if(existingUser.tokenVersion!=payloadObj.tokenVersion) {
+        if(existingUser.tokenVersion!==payloadObj.tokenVersion) {
             // clear the cookie : 
             res.clearCookie('authCookie',
             {   
