@@ -6,7 +6,8 @@ export default function createJWT(user,res) {
         {
             userId : user._id,
             name : user.name,
-            role : user.role
+            role : user.role,
+            tokenVersion : user.tokenVersion
         },
         process.env.SECRET_KEY,
         {expiresIn : "7d"},

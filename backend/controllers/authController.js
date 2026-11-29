@@ -257,14 +257,15 @@ async function resetPassword(req,res) {
         const salt = await bcrypt.genSalt(10);
         const hashedNewPassword = await bcrypt.hash(newPassword,salt);
 
-        // update the user password 
+        // update the user password and the token version 
         const updatedUser = await User.findOneAndUpdate(
             {_id : existingUser._id, passwordResetTokenHash : hashedToken, passwordResetExpiresAt : {$gt : new Date()}},
             {$set : 
                 {
                     password : hashedNewPassword,
                     passwordResetTokenHash : null,
-                    passwordResetExpiresAt : null
+                    passwordResetExpiresAt : null,
+                    tokenVersion : (existingUser.tokenVersion)+1,
                 }
             },
             {returnDocument : "after"}
@@ -279,8 +280,6 @@ async function resetPassword(req,res) {
            message: "This password reset link is invalid or has expired. Please request a new one.",
            });
         }
-
-        // todo : also the devices that this user is logged in must be logged out ,ie jwt must be cleared
 
         return res.status(200).json({message : "Password has been reset successfully. Please log in with your new password."})
     }
