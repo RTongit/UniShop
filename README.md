@@ -4,7 +4,7 @@ UniShop is a campus marketplace for students to list and discover second-hand it
 
 ## Live project
 
-- **Web app:** [uni-shop-jet.vercel.app](https://uni-shop-jet.vercel.app)
+- **Web app:** [https://uni-shop-jet.vercel.app](https://uni-shop-jet.vercel.app)
 - **Repository:** [RTongit/UniShop](https://github.com/RTongit/UniShop)
 
 ## What it does
