@@ -45,6 +45,7 @@ UniShop is a campus marketplace for students to list and discover second-hand it
 4. The buyer can cancel the reservation, or the seller can release it and return the listing to `available`.
 5. At the in-person handoff, the buyer shares the code with the seller. The seller enters it to mark the listing `sold` and the purchase `completed`.
 6. If a code email fails, the reservation remains active. The buyer can request a replacement code; the new code replaces the stored hash. If the replacement email fails, the controller attempts to restore the prior hash.
+7. A backend job checks for reserved purchases whose `expiresAt` has passed every five minutes while the server process is running. It expires each purchase and returns its still-reserved item to `available` inside a MongoDB transaction. This is an internal job, not an API route.
 
 The purchase record stores the item, buyer, seller, pickup-location snapshot, status, verification-code hash, expiry timestamp, and completion timestamp. It does not store the readable code.
 
@@ -63,7 +64,7 @@ The purchase record stores the item, buyer, seller, pickup-location snapshot, st
 
 ## Current limitations and follow-up work
 
-- `expiresAt` is saved as 24 hours after reservation, but there is no scheduled worker to expire reservations automatically or reopen their listings. Sellers can release a reservation manually. The `expired` purchase status is defined but not automatically applied.
+- Reservation expiry is checked by an in-process interval every five minutes while the backend is running. The job updates purchase and item state but does not create a chat message or send a Socket.IO expiry event. On a free Render instance the process sleeps when idle, so checks pause; after wake, the interval resumes and the next check can take up to five minutes. There is no immediate startup catch-up check yet.
 - Reservation-code resend has no cooldown or rate limit yet. A TODO for a resend cooldown is recorded in the purchase model.
 - Email uses Resend's `onboarding@resend.dev` sender for reservation codes and password-reset links. Resend testing mode is limited to the account's verified recipient; sending to real users requires a verified sending domain and an updated sender address.
 - Wishlist persistence and user settings are not part of the current backend feature set.
@@ -91,6 +92,7 @@ The purchase record stores the item, buyer, seller, pickup-location snapshot, st
 UniShop/
 ├── backend/
 │   ├── controllers/       # Auth, admin verification, listings, reservations, and chat
+│   ├── jobs/              # Scheduled reservation expiry check
 │   ├── lib/               # MongoDB, JWT cookie, Cloudinary, and Resend setup
 │   ├── middleware/        # Authentication, verified-student, and admin guards
 │   ├── models/            # User, item, chat, message, and purchase schemas
