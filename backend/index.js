@@ -12,6 +12,7 @@ import Chat from './models/ChatModel.js';
 import User from './models/UserModel.js';
 import jwt from "jsonwebtoken"
 import adminRouter from './routes/adminRoute.js';
+import expireDueReservations from './jobs/expireDueReservations.js';
 
 
 dotenv.config();
@@ -149,7 +150,18 @@ io.on("connection", (socket) => {
 });
 
 
-httpServer.listen(port,()=>{
+httpServer.listen(port,async ()=>{
     console.log(`The server is running on http://localhost:${port}`);
-    connectDB();
+    await connectDB();
+
+    // automatically release the expired items every 5 minutes
+    setInterval(async () => {
+        try {
+            // find those items , release them and also sends release message to users
+            await expireDueReservations();
+        }
+        catch(error) {
+            console.error("Reservation expiry check failed:", error);
+        }
+    }, 5 * 60 * 1000); // every 5 minutes
 })
