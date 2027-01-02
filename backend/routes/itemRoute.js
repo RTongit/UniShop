@@ -2,6 +2,7 @@ import express from "express"
 import { deleteItem, searchItems, postItem, getSingleItem, getMyItems, editItem, reserveItem, undoReserve, releaseReservation, markItemSold, resendReservationCode } from "../controllers/itemController.js";
 import protectRoute from "../middleware/protectRoute.js";
 import isVerified from "../middleware/isVerified.js";
+import OTPLimit from "../lib/OTPLimit.js";
 
 const itemRouter = express.Router();
 
@@ -32,7 +33,7 @@ itemRouter.patch('/release-reservation/:id',protectRoute,isVerified,releaseReser
 itemRouter.patch("/:itemId/mark-sold", protectRoute, isVerified, markItemSold);
 
 // resend VerificationCode api : 
-itemRouter.post( "/resend-reservation-code/:itemId", protectRoute, isVerified, resendReservationCode);
+itemRouter.post( "/resend-reservation-code/:itemId", protectRoute, isVerified, OTPLimit, resendReservationCode);
 
 
 export default itemRouter;
