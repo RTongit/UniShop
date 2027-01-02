@@ -65,7 +65,7 @@ The purchase record stores the item, buyer, seller, pickup-location snapshot, st
 ## Current limitations and follow-up work
 
 - Reservation expiry is checked by an in-process interval every five minutes while the backend is running. The job updates purchase and item state but does not create a chat message or send a Socket.IO expiry event. On a free Render instance the process sleeps when idle, so checks pause; after wake, the interval resumes and the next check can take up to five minutes. There is no immediate startup catch-up check yet.
-- Reservation-code resend has no cooldown or rate limit yet. A TODO for a resend cooldown is recorded in the purchase model.
+- Rate limits use `express-rate-limit`'s default in-memory store and are applied per Express client IP. The login limit is 10 requests per 10 minutes; reservation-code resend is limited to 3 requests per 10 minutes; handoff-code verification is limited to 5 requests per 10 minutes. The resend endpoint has no purchase-level cooldown yet. Signup, forgot-password, and reset-password do not currently have route-specific limits. In production behind a proxy, configure Express proxy trust carefully so IP-based limits use the client IP.
 - Email uses Resend's `onboarding@resend.dev` sender for reservation codes and password-reset links. Resend testing mode is limited to the account's verified recipient; sending to real users requires a verified sending domain and an updated sender address.
 - Wishlist persistence and user settings are not part of the current backend feature set.
 - There is no admin-provisioning API. For local development, assign the admin role directly to a trusted account in MongoDB.
@@ -93,7 +93,7 @@ UniShop/
 ├── backend/
 │   ├── controllers/       # Auth, admin verification, listings, reservations, and chat
 │   ├── jobs/              # Scheduled reservation expiry check
-│   ├── lib/               # MongoDB, JWT cookie, Cloudinary, and Resend setup
+│   ├── lib/               # MongoDB, JWT cookie, Cloudinary, Resend, and rate-limit setup
 │   ├── middleware/        # Authentication, verified-student, and admin guards
 │   ├── models/            # User, item, chat, message, and purchase schemas
 │   ├── routes/            # Express API routes
@@ -233,6 +233,14 @@ Local API base URL: `http://localhost:5000`. Protected routes use the `authCooki
 | `PATCH` | `/api/admin/verification-requests/:studentId` | Admin | Approve or reject a pending student |
 
 For rejection, send `verificationStatus: "rejected"` and a non-empty `rejectionReason`. Approval uses `verificationStatus: "verified"`.
+
+### Rate limits
+
+- `POST /api/auth/login`: 10 requests per 10-minute window, applied before the login controller.
+- `POST /api/items/resend-reservation-code/:itemId`: 3 requests per 10-minute window, applied after authentication and verified-student checks.
+- `PATCH /api/items/:itemId/mark-sold`: 5 requests per 10-minute window, applied after authentication and verified-student checks.
+- These limiters use the default in-memory store. Counters are local to one backend process and reset when it restarts; they are not shared across multiple instances.
+- Signup and password-reset endpoints currently have no route-specific rate limiter.
 
 ## Socket.IO events
 

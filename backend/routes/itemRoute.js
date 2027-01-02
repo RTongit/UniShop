@@ -3,6 +3,7 @@ import { deleteItem, searchItems, postItem, getSingleItem, getMyItems, editItem,
 import protectRoute from "../middleware/protectRoute.js";
 import isVerified from "../middleware/isVerified.js";
 import resendReservationCodeLimiter from "../lib/resendReservationCodeLimiter.js";
+import verifyReservationCodeLimiter from "../lib/verifyReservationCodeLimiter.js";
 
 const itemRouter = express.Router();
 
@@ -30,7 +31,7 @@ itemRouter.patch('/undoReserve/:id',protectRoute,isVerified,undoReserve);
 itemRouter.patch('/release-reservation/:id',protectRoute,isVerified,releaseReservation);
 
 // markItemSold api
-itemRouter.patch("/:itemId/mark-sold", protectRoute, isVerified, markItemSold);
+itemRouter.patch("/:itemId/mark-sold", protectRoute, isVerified,verifyReservationCodeLimiter, markItemSold);
 
 // resend VerificationCode api : 
 itemRouter.post( "/resend-reservation-code/:itemId", protectRoute, isVerified, resendReservationCodeLimiter, resendReservationCode);
